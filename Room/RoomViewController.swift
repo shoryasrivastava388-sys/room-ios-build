@@ -27,12 +27,12 @@ final class RoomViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 17/255, green: 18/255, blue: 24/255, alpha: 1)
+        view.backgroundColor = UIColor(red: 17/255, green: 29/255, blue: 38/255, alpha: 1)
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.allowsInlineMediaPlayback = true
-        configuration.applicationNameForUserAgent = "RoomIOS/1.0"
+        configuration.applicationNameForUserAgent = "RoomIOS/1.1"
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.limitsNavigationsToAppBoundDomains = true
         configuration.userContentController.add(WeakRoomHandler(owner: self), name: "RoomNative")
@@ -52,7 +52,7 @@ final class RoomViewController: UIViewController, WKNavigationDelegate, WKUIDele
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         ])
-        loading.color = UIColor(red: 133/255, green: 120/255, blue: 239/255, alpha: 1)
+        loading.color = UIColor(red: 156/255, green: 235/255, blue: 210/255, alpha: 1)
         loading.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(loading)
         NSLayoutConstraint.activate([loading.centerXAnchor.constraint(equalTo: view.centerXAnchor), loading.centerYAnchor.constraint(equalTo: view.centerYAnchor)])
@@ -132,14 +132,26 @@ final class RoomViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loading.stopAnimating()
-        emit("room-native-ready", ["screenShare": false, "audioRoute": true, "platform": "ios", "appVersion": "1.0.0", "cacheRevision": 1, "webViewVersion": "iOS WKWebView \(UIDevice.current.systemVersion)", "origin": "https://nexusagent.shop"])
+        emit("room-native-ready", ["screenShare": false, "audioRoute": true, "platform": "ios", "appVersion": "1.1.0", "cacheRevision": 2, "webViewVersion": "iOS WKWebView \(UIDevice.current.systemVersion)", "origin": "https://nexusagent.shop"])
     }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { showError(error) }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { showError(error) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        denyPendingPermission()
+        if callActive {
+            callActive = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        }
+        loading.stopAnimating()
+        webView.isHidden = true
+        errorLabel.text = "The room screen closed. Tap Try again to reconnect."
+        errorLabel.isHidden = false
+        retry.isHidden = false
+    }
     private func showError(_ error: Error) {
         guard (error as NSError).code != NSURLErrorCancelled else { return }
         stopCall(); loading.stopAnimating(); webView.isHidden = true
-        errorLabel.text = "Can’t reach Room. Check your connection and try again.\n\nRoom iOS 1.0.0 · iOS \(UIDevice.current.systemVersion)\n\((error as NSError).localizedDescription)"
+        errorLabel.text = "Can’t reach Room. Check your connection and try again.\n\nRoom iOS 1.1.0 · iOS \(UIDevice.current.systemVersion)\n\((error as NSError).localizedDescription)"
         errorLabel.isHidden = false; retry.isHidden = false
     }
     // Default WebKit trust handling remains enabled; no certificate exceptions.
